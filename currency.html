@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Актуальний курс валют</title>
+    <link rel="stylesheet" href="css/currency.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-svg"></div>
+    <div class="container">
+        <h1>Актуальний курс валют</h1>
+        <div class="card">
+            <table id="currency-table">
+                <thead>
+                    <tr>
+                        <th>Валюта</th>
+                        <th>Купівля</th>
+                        <th>Продаж</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    </tbody>
+            </table>
+            <div class="controls">
+                <button id="refresh-btn">Оновити курс</button>
+            </div>
+        </div>
+        <div class="last-updated">
+            <p>Останнє оновлення: <span id="last-updated-time">--:--</span></p>
+        </div>
+    </div>
+    <script >
+        document.addEventListener('DOMContentLoaded', () => {
+    const tableBody = document.querySelector('#currency-table tbody');
+    const refreshBtn = document.getElementById('refresh-btn');
+    const lastUpdatedTimeSpan = document.getElementById('last-updated-time');
+
+    // URL API ПриватБанку
+    const apiUrl = 'https://api.privatbank.ua/p24api/pubinfo?json&exchange&coursid=5';
+    // Проксі для обходу CORS-політики
+    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(apiUrl)}`;
+
+    /**
+     * Функція для отримання та відображення курсу валют.
+     */
+    async function fetchCurrencyData() {
+        try {
+            // Очищаємо таблицю перед завантаженням нових даних
+            tableBody.innerHTML = '';
+            
+            const response = await fetch(proxyUrl);
+            const data = await response.json();
+            const currencyData = JSON.parse(data.contents); // Парсимо JSON з проксі-відповіді
+
+            // Фільтруємо дані, залишаючи лише USD та EUR
+            const filteredData = currencyData.filter(item => item.ccy === 'USD' || item.ccy === 'EUR');
+
+            // Заповнюємо таблицю
+            filteredData.forEach((currency, index) => {
+                const row = document.createElement('tr');
+                row.classList.add('animated-row');
+                // Використовуємо затримку для анімованого ефекту
+                row.style.animationDelay = `${index * 0.2}s`;
+
+                const buy = parseFloat(currency.buy).toFixed(2);
+                const sale = parseFloat(currency.sale).toFixed(2);
+
+                row.innerHTML = `
+                    <td>${currency.ccy}</td>
+                    <td>${buy}</td>
+                    <td>${sale}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            // Оновлюємо час останнього оновлення
+            const now = new Date();
+            lastUpdatedTimeSpan.textContent = now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+
+        } catch (error) {
+            console.error('Помилка при отриманні даних:', error);
+            tableBody.innerHTML = '<tr><td colspan="3">Не вдалося завантажити дані. Спробуйте пізніше.</td></tr>';
+        }
+    }
+
+    // Викликаємо функцію при завантаженні сторінки
+    fetchCurrencyData();
+
+    // Оновлення курсу при кліку на кнопку
+    refreshBtn.addEventListener('click', fetchCurrencyData);
+
+    // Автоматичне оновлення кожні 30 хвилин (30 * 60 * 1000 мілісекунд)
+    setInterval(fetchCurrencyData, 30 * 60 * 1000);
+});
+    </script>
+</body>
+</html>
